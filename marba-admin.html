@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Marba Auto Parts — Admin panel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
     --bg: #1C1F22;
@@ -67,6 +68,7 @@
   }
   .btn-primary{ background:var(--amber); color:#1C1F22; border:none; }
   .btn-primary:hover{ background:#f0ad4d; }
+  .btn-primary:disabled{ opacity:0.6; cursor:not-allowed; }
   .btn-danger{ border-color:var(--red); color:var(--red); }
   .btn-danger:hover{ background:var(--red-bg); }
   .btn-ghost:hover{ border-color:var(--amber); color:var(--amber); }
@@ -97,6 +99,7 @@
     font-size:13px; font-weight:600; transition:transform 0.25s ease; z-index:50;
   }
   .toast.show{ transform:translateX(-50%) translateY(0); }
+  .toast.error{ background:var(--red); color:#fff; }
 
   #loginScreen{
     position:fixed; inset:0; background:var(--bg); z-index:100;
@@ -113,6 +116,7 @@
   .login-card .btn-primary{ width:100%; padding:11px; }
   .login-error{ color:var(--red); font-size:12px; margin-top:10px; min-height:16px; }
   #adminApp{ display:none; }
+  .loading{ text-align:center; padding:40px 0; color:var(--text-secondary); font-size:13px; }
 </style>
 </head>
 <body>
@@ -191,65 +195,73 @@
   <div class="panel">
     <h2>Qismlar ro'yxati</h2>
     <div class="toolbar">
-      <select id="filterModel"><option value="all">Barcha modellar</option></select>
+      <select id="filterModel"></select>
       <select id="filterStock">
         <option value="all">Barcha holatlar</option>
         <option value="in">Faqat mavjud</option>
         <option value="out">Faqat buyurtmaga</option>
       </select>
-      <input type="text" id="filterSearch" placeholder="Nomi yoki qism raqami bo'yicha qidirish...">
+      <input type="text" id="filterSearch" placeholder="Qidirish...">
     </div>
-    <table>
+    <div id="loadingMsg" class="loading">Yuklanmoqda...</div>
+    <table style="display:none;" id="partsTable">
       <thead>
-        <tr><th>Model</th><th>Kategoriya</th><th>Nomi</th><th>Qism #</th><th>Narxi</th><th>Holat</th><th></th></tr>
+        <tr>
+          <th>Model</th><th>Kategoriya</th><th>Nomi</th><th>Qism #</th><th>Narxi</th><th>Holat</th><th></th>
+        </tr>
       </thead>
       <tbody id="tableBody"></tbody>
     </table>
-    <div id="emptyMsg" class="empty" style="display:none;">Qism topilmadi.</div>
+    <div class="empty" id="emptyMsg" style="display:none;">Qism topilmadi.</div>
   </div>
 
 </div>
-
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-let PARTS = [
-  {id:1,model:"Nexia",cat:"Filtr",name:"Moy filtri",pn:"96183045",price:38000,stock:true},
-  {id:2,model:"Nexia",cat:"Tormoz",name:"Old tormoz kolodkasi",pn:"96461622",price:145000,stock:true},
-  {id:3,model:"Nexia",cat:"Motor",name:"Svecha to'plami (4 dona)",pn:"25340980",price:62000,stock:true},
-  {id:4,model:"Cobalt",cat:"Filtr",name:"Havo filtri",pn:"96959440",price:45000,stock:true},
-  {id:5,model:"Cobalt",cat:"Osma",name:"Old amortizator",pn:"95903298",price:390000,stock:false},
-  {id:6,model:"Cobalt",cat:"Elektr",name:"Akkumulyator 60Ah",pn:"96548921",price:780000,stock:true},
-  {id:7,model:"Spark",cat:"Tormoz",name:"Orqa tormoz baraban",pn:"96536837",price:210000,stock:true},
-  {id:8,model:"Spark",cat:"Filtr",name:"Salon filtri",pn:"96539640",price:32000,stock:true},
-  {id:9,model:"Malibu",cat:"Motor",name:"Yog' nasosi",pn:"25192022",price:520000,stock:true},
-  {id:10,model:"Malibu",cat:"Elektr",name:"Generator remni",pn:"25192893",price:98000,stock:true},
-  {id:11,model:"Lacetti",cat:"Osma",name:"Orqa rezina tayanch",pn:"96628493",price:76000,stock:true},
-  {id:12,model:"Lacetti",cat:"Motor",name:"Termostat",pn:"96350810",price:87000,stock:false},
-  {id:13,model:"Gentra",cat:"Filtr",name:"Yoqilg'i filtri",pn:"96860233",price:54000,stock:true},
-  {id:14,model:"Gentra",cat:"Tormoz",name:"Tormoz suyuqligi DOT4",pn:"93741190",price:41000,stock:true},
-  {id:15,model:"Damas",cat:"Osma",name:"Old ressora",pn:"96182035",price:310000,stock:true},
-  {id:16,model:"Damas",cat:"Elektr",name:"Fara lampasi H4",pn:"90502143",price:18000,stock:true}
-];
+// ====== SUPABASE SOZLAMALARI ======
+const SUPABASE_URL = "https://hhogtqekwbjmygojmzdn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_kP2YzNzkoTWk8CSgI3GOUQ_yVbf94oR";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// ===================================
+
+let PARTS = [];
 const MODELS = ["Nexia","Cobalt","Spark","Malibu","Lacetti","Gentra","Damas"];
-let nextId = 17;
 let editingId = null;
 let filters = { model:"all", stock:"all", search:"" };
 
-function fmt(n){ return n.toLocaleString('ru-RU') + " so'm"; }
-function showToast(msg){
+function fmt(n){ return Number(n).toLocaleString('ru-RU') + " so'm"; }
+function showToast(msg, isError=false){
   const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 1800);
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+async function loadParts(){
+  document.getElementById('loadingMsg').style.display = 'block';
+  document.getElementById('partsTable').style.display = 'none';
+  const { data, error } = await supabase.from('parts').select('*').order('id', { ascending:true });
+  if(error){
+    showToast("Ma'lumot yuklashda xatolik: " + error.message, true);
+    console.error(error);
+    return;
+  }
+  PARTS = data;
+  document.getElementById('loadingMsg').style.display = 'none';
+  document.getElementById('partsTable').style.display = 'table';
+  renderStats();
+  renderTable();
 }
 
 function renderStats(){
   const total = PARTS.length;
   const inStock = PARTS.filter(p=>p.stock).length;
   const outStock = total - inStock;
-  const value = PARTS.filter(p=>p.stock).reduce((s,p)=>s+p.price,0);
+  const value = PARTS.filter(p=>p.stock).reduce((s,p)=>s+Number(p.price),0);
   document.getElementById('stats').innerHTML = `
     <div class="stat-card"><div class="label">Jami qismlar</div><div class="value">${total}</div></div>
     <div class="stat-card"><div class="label">Mavjud (ombordagi)</div><div class="value">${inStock}</div></div>
@@ -276,6 +288,7 @@ function renderTable(){
   const body = document.getElementById('tableBody');
   const items = filteredParts();
   document.getElementById('emptyMsg').style.display = items.length===0 ? 'block' : 'none';
+  document.getElementById('partsTable').style.display = items.length===0 ? 'none' : 'table';
   body.innerHTML = items.map(p => `
     <tr>
       <td>Chevrolet ${p.model}</td>
@@ -297,19 +310,28 @@ function renderTable(){
     b.onclick = () => {
       const id = parseInt(b.dataset.id);
       const action = b.dataset.action;
-      if(action==='toggle'){
-        const p = PARTS.find(x=>x.id===id); p.stock = !p.stock;
-        renderStats(); renderTable(); showToast("Holat yangilandi");
-      } else if(action==='delete'){
-        if(confirm("Bu qismni o'chirishni tasdiqlaysizmi?")){
-          PARTS = PARTS.filter(x=>x.id!==id);
-          renderStats(); renderTable(); showToast("Qism o'chirildi");
-        }
-      } else if(action==='edit'){
-        startEdit(id);
-      }
+      if(action==='toggle') toggleStock(id);
+      else if(action==='delete') deleteRow(id);
+      else if(action==='edit') startEdit(id);
     };
   });
+}
+
+async function toggleStock(id){
+  const p = PARTS.find(x=>x.id===id);
+  const newStock = !p.stock;
+  const { error } = await supabase.from('parts').update({ stock:newStock }).eq('id', id);
+  if(error){ showToast("Xatolik: " + error.message, true); return; }
+  p.stock = newStock;
+  renderStats(); renderTable(); showToast("Holat yangilandi");
+}
+
+async function deleteRow(id){
+  if(!confirm("Bu qismni o'chirishni tasdiqlaysizmi?")) return;
+  const { error } = await supabase.from('parts').delete().eq('id', id);
+  if(error){ showToast("Xatolik: " + error.message, true); return; }
+  PARTS = PARTS.filter(x=>x.id!==id);
+  renderStats(); renderTable(); showToast("Qism o'chirildi");
 }
 
 function startEdit(id){
@@ -338,7 +360,7 @@ function resetForm(){
   document.getElementById('cancelEditBtn').style.display = 'none';
 }
 
-document.getElementById('saveBtn').onclick = () => {
+document.getElementById('saveBtn').onclick = async () => {
   const model = document.getElementById('f_model').value;
   const cat = document.getElementById('f_cat').value;
   const name = document.getElementById('f_name').value.trim();
@@ -347,20 +369,26 @@ document.getElementById('saveBtn').onclick = () => {
   const stock = document.getElementById('f_stock').checked;
 
   if(!name || !pn || !price){
-    showToast("Iltimos, barcha maydonlarni to'ldiring");
+    showToast("Iltimos, barcha maydonlarni to'ldiring", true);
     return;
   }
 
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.disabled = true;
+
   if(editingId){
-    const p = PARTS.find(x=>x.id===editingId);
-    Object.assign(p, {model,cat,name,pn,price,stock});
+    const { error } = await supabase.from('parts').update({model,cat,name,pn,price,stock}).eq('id', editingId);
+    saveBtn.disabled = false;
+    if(error){ showToast("Xatolik: " + error.message, true); return; }
     showToast("Qism yangilandi");
   } else {
-    PARTS.push({id:nextId++, model,cat,name,pn,price,stock});
+    const { error } = await supabase.from('parts').insert([{model,cat,name,pn,price,stock}]);
+    saveBtn.disabled = false;
+    if(error){ showToast("Xatolik: " + error.message, true); return; }
     showToast("Yangi qism qo'shildi");
   }
   resetForm();
-  renderStats(); renderTable();
+  await loadParts();
 };
 
 document.getElementById('cancelEditBtn').onclick = resetForm;
@@ -369,8 +397,6 @@ document.getElementById('filterStock').onchange = e => { filters.stock = e.targe
 document.getElementById('filterSearch').oninput = e => { filters.search = e.target.value.toLowerCase(); renderTable(); };
 
 populateFilterModel();
-renderStats();
-renderTable();
 
 const ADMIN_LOGIN = "ABUBAKRMARBA";
 const ADMIN_PASSWORD = "AbubakrSMM";
@@ -385,6 +411,7 @@ function tryLogin(){
     loginScreen.style.display = 'none';
     adminApp.style.display = 'block';
     sessionStorage.setItem('uzauto_admin_ok', '1');
+    loadParts();
   } else {
     loginError.textContent = "Login yoki parol noto'g'ri. Qayta urinib ko'ring.";
     loginPass.value = '';
@@ -405,6 +432,7 @@ document.getElementById('logoutBtn').onclick = () => {
 if(sessionStorage.getItem('uzauto_admin_ok') === '1'){
   loginScreen.style.display = 'none';
   adminApp.style.display = 'block';
+  loadParts();
 } else {
   loginUser.focus();
 }

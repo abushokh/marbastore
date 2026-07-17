@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Marba Auto Parts — Ehtiyot qismlar do'koni</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
     --bg: #1C1F22;
@@ -123,6 +124,7 @@
     font-size:20px; cursor:pointer; }
   .overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:25; opacity:0; pointer-events:none; transition:opacity 0.25s; }
   .overlay.open{ opacity:1; pointer-events:auto; }
+  .loading{ grid-column:1/-1; text-align:center; padding:60px 0; color:var(--text-secondary); }
 </style>
 </head>
 <body>
@@ -154,7 +156,7 @@
 
 <div class="cats" id="catRow"></div>
 
-<div class="grid" id="grid"></div>
+<div class="grid" id="grid"><div class="loading">Yuklanmoqda...</div></div>
 
 <div class="overlay" id="overlay"></div>
 <div class="cart-drawer" id="cartDrawer">
@@ -165,28 +167,28 @@
 </div>
 
 <script>
-const PARTS = [
-  {id:1,model:"Nexia",cat:"Filtr",name:"Moy filtri",pn:"96183045",price:38000,stock:true},
-  {id:2,model:"Nexia",cat:"Tormoz",name:"Old tormoz kolodkasi",pn:"96461622",price:145000,stock:true},
-  {id:3,model:"Nexia",cat:"Motor",name:"Svecha to'plami (4 dona)",pn:"25340980",price:62000,stock:true},
-  {id:4,model:"Cobalt",cat:"Filtr",name:"Havo filtri",pn:"96959440",price:45000,stock:true},
-  {id:5,model:"Cobalt",cat:"Osma",name:"Old amortizator",pn:"95903298",price:390000,stock:false},
-  {id:6,model:"Cobalt",cat:"Elektr",name:"Akkumulyator 60Ah",pn:"96548921",price:780000,stock:true},
-  {id:7,model:"Spark",cat:"Tormoz",name:"Orqa tormoz baraban",pn:"96536837",price:210000,stock:true},
-  {id:8,model:"Spark",cat:"Filtr",name:"Salon filtri",pn:"96539640",price:32000,stock:true},
-  {id:9,model:"Malibu",cat:"Motor",name:"Yog' nasosi",pn:"25192022",price:520000,stock:true},
-  {id:10,model:"Malibu",cat:"Elektr",name:"Generator remni",pn:"25192893",price:98000,stock:true},
-  {id:11,model:"Lacetti",cat:"Osma",name:"Orqa rezina tayanch",pn:"96628493",price:76000,stock:true},
-  {id:12,model:"Lacetti",cat:"Motor",name:"Termostat",pn:"96350810",price:87000,stock:false},
-  {id:13,model:"Gentra",cat:"Filtr",name:"Yoqilg'i filtri",pn:"96860233",price:54000,stock:true},
-  {id:14,model:"Gentra",cat:"Tormoz",name:"Tormoz suyuqligi DOT4",pn:"93741190",price:41000,stock:true},
-  {id:15,model:"Damas",cat:"Osma",name:"Old ressora",pn:"96182035",price:310000,stock:true},
-  {id:16,model:"Damas",cat:"Elektr",name:"Fara lampasi H4",pn:"90502143",price:18000,stock:true}
-];
+// ====== SUPABASE SOZLAMALARI ======
+const SUPABASE_URL = "https://hhogtqekwbjmygojmzdn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_kP2YzNzkoTWk8CSgI3GOUQ_yVbf94oR";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// ===================================
+
+let PARTS = [];
 const CATS = ["Barchasi","Motor","Tormoz","Filtr","Osma","Elektr"];
 let state = { model:"all", cat:"Barchasi", search:"", cart:{} };
 
-function fmt(n){ return n.toLocaleString('ru-RU') + " so'm"; }
+function fmt(n){ return Number(n).toLocaleString('ru-RU') + " so'm"; }
+
+async function loadParts(){
+  const { data, error } = await supabase.from('parts').select('*').order('id', { ascending:true });
+  if(error){
+    document.getElementById('grid').innerHTML = `<div class="empty">Ma'lumotlarni yuklab bo'lmadi. Qayta urinib ko'ring.</div>`;
+    console.error(error);
+    return;
+  }
+  PARTS = data;
+  render();
+}
 
 function renderCats(){
   const row = document.getElementById('catRow');
@@ -323,7 +325,6 @@ overlay.onclick = closeCart;
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 
 function render(){ renderCats(); renderGrid(); renderCartCount(); }
-render();
 
 if(tg){
   tg.ready();
@@ -335,6 +336,8 @@ if(tg){
   tg.MainButton.onClick(submitOrder);
   tg.BackButton.onClick(closeCart);
 }
+
+loadParts();
 </script>
 </body>
 </html>
