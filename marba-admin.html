@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marba Auto Parts — Admin panel</title>
+<style>
+  :root{
+    --bg: #1C1F22;
+    --surface: #24282C;
+    --surface-2: #2C3136;
+    --border: #383E44;
+    --text: #EDEAE3;
+    --text-secondary: #9CA3AA;
+    --amber: #F3701D;
+    --orange: #F3701D;
+    --green: #4E9A6B;
+    --green-bg: #1F3327;
+    --red: #E06A5C;
+    --red-bg: #3A2323;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    line-height:1.5; padding-bottom:4rem;
+  }
+  header{
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:16px 24px; display:flex; align-items:center; justify-content:space-between;
+    gap:16px; flex-wrap:wrap; position:sticky; top:0; z-index:10;
+  }
+  .logo{ display:flex; align-items:center; gap:10px; }
+  .logo-mark{
+    display:flex; border-radius:6px; overflow:hidden; font-family:var(--mono); font-weight:700; font-size:13px;
+  }
+  .logo-mark span{ padding:8px 7px; color:#fff; }
+  .logo-mark .mar{ background:#000; }
+  .logo-mark .ba{ background:var(--orange); }
+  .logo-text h1{ font-size:16px; font-weight:700; }
+  .logo-text p{ font-size:11px; color:var(--text-secondary); font-family:var(--mono); letter-spacing:1px; text-transform:uppercase;}
+
+  .wrap{ max-width:1100px; margin:0 auto; padding:24px; }
+
+  .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:24px; }
+  .stat-card{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .stat-card .label{ font-size:12px; color:var(--text-secondary); margin-bottom:6px; }
+  .stat-card .value{ font-size:22px; font-weight:700; }
+
+  .panel{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:24px; }
+  .panel h2{ font-size:15px; margin-bottom:16px; }
+
+  .form-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:14px; }
+  label{ display:block; font-size:12px; color:var(--text-secondary); margin-bottom:5px; }
+  input, select{
+    width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    padding:9px 12px; border-radius:6px; font-size:14px; font-family:inherit;
+  }
+  input:focus, select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  .checkbox-row{ display:flex; align-items:center; gap:8px; margin-top:4px; }
+  .checkbox-row input{ width:auto; }
+
+  .btn{
+    padding:10px 18px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer;
+    border:1px solid var(--border); background:transparent; color:var(--text); font-family:inherit;
+  }
+  .btn-primary{ background:var(--amber); color:#1C1F22; border:none; }
+  .btn-primary:hover{ background:#f0ad4d; }
+  .btn-danger{ border-color:var(--red); color:var(--red); }
+  .btn-danger:hover{ background:var(--red-bg); }
+  .btn-ghost:hover{ border-color:var(--amber); color:var(--amber); }
+
+  .toolbar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .toolbar input, .toolbar select{ width:auto; min-width:160px; }
+  .toolbar input[type=text]{ flex:1; min-width:200px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; color:var(--text-secondary); font-weight:600; font-size:11px;
+    text-transform:uppercase; letter-spacing:0.5px; padding:10px 8px; border-bottom:1px solid var(--border); }
+  td{ padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  tr:hover td{ background:var(--surface-2); }
+  .pn{ font-family:var(--mono); font-size:12px; color:var(--text-secondary); }
+  .stock-pill{ font-size:11px; padding:3px 9px; border-radius:20px; font-weight:600; cursor:pointer; border:none; }
+  .stock-pill.in{ background:var(--green-bg); color:var(--green); }
+  .stock-pill.out{ background:var(--red-bg); color:var(--red); }
+  .row-actions{ display:flex; gap:6px; }
+  .icon-btn{ background:none; border:1px solid var(--border); color:var(--text-secondary);
+    width:28px; height:28px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .icon-btn:hover{ border-color:var(--amber); color:var(--amber); }
+  .icon-btn.del:hover{ border-color:var(--red); color:var(--red); }
+
+  .empty{ text-align:center; padding:40px 0; color:var(--text-secondary); font-size:13px; }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px);
+    background:var(--amber); color:#1C1F22; padding:12px 22px; border-radius:8px;
+    font-size:13px; font-weight:600; transition:transform 0.25s ease; z-index:50;
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+
+  #loginScreen{
+    position:fixed; inset:0; background:var(--bg); z-index:100;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .login-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:32px; width:100%; max-width:340px; text-align:center;
+  }
+  .login-card .logo-mark{ margin:0 auto 16px; }
+  .login-card h1{ font-size:17px; margin-bottom:4px; }
+  .login-card p{ font-size:12px; color:var(--text-secondary); margin-bottom:22px; font-family:var(--mono); text-transform:uppercase; letter-spacing:1px; }
+  .login-card input{ margin-bottom:12px; text-align:center; }
+  .login-card .btn-primary{ width:100%; padding:11px; }
+  .login-error{ color:var(--red); font-size:12px; margin-top:10px; min-height:16px; }
+  #adminApp{ display:none; }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="logo-mark"><span class="mar">MAR</span><span class="ba">BA</span></div>
+    <h1>Marba Auto Parts</h1>
+    <p>Admin panel</p>
+    <input type="text" id="loginUser" placeholder="Login" autocomplete="off">
+    <input type="password" id="loginPass" placeholder="Parolni kiriting" autocomplete="off">
+    <button class="btn btn-primary" id="loginBtn">Kirish</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<div id="adminApp">
+
+<header>
+  <div class="logo">
+    <div class="logo-mark"><span class="mar">MAR</span><span class="ba">BA</span></div>
+    <div class="logo-text">
+      <h1>Marba Auto Parts</h1>
+      <p>Admin panel</p>
+    </div>
+  </div>
+  <button class="btn btn-ghost" id="logoutBtn">Chiqish</button>
+</header>
+
+<div class="wrap">
+
+  <div class="stats" id="stats"></div>
+
+  <div class="panel">
+    <h2 id="formTitle">Yangi qism qo'shish</h2>
+    <div class="form-grid">
+      <div>
+        <label>Model</label>
+        <select id="f_model">
+          <option>Nexia</option><option>Cobalt</option><option>Spark</option>
+          <option>Malibu</option><option>Lacetti</option><option>Gentra</option><option>Damas</option>
+        </select>
+      </div>
+      <div>
+        <label>Kategoriya</label>
+        <select id="f_cat">
+          <option>Motor</option><option>Tormoz</option><option>Filtr</option><option>Osma</option><option>Elektr</option>
+        </select>
+      </div>
+      <div>
+        <label>Qism nomi</label>
+        <input type="text" id="f_name" placeholder="Masalan: Moy filtri">
+      </div>
+      <div>
+        <label>Qism raqami (OEM)</label>
+        <input type="text" id="f_pn" placeholder="96183045">
+      </div>
+      <div>
+        <label>Narxi (so'm)</label>
+        <input type="text" id="f_price" placeholder="38000" inputmode="numeric">
+      </div>
+      <div>
+        <label>Holati</label>
+        <div class="checkbox-row">
+          <input type="checkbox" id="f_stock" checked>
+          <span style="font-size:13px;">Mavjud (ombordan)</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-primary" id="saveBtn">Qo'shish</button>
+      <button class="btn btn-ghost" id="cancelEditBtn" style="display:none;">Bekor qilish</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Qismlar ro'yxati</h2>
+    <div class="toolbar">
+      <select id="filterModel"><option value="all">Barcha modellar</option></select>
+      <select id="filterStock">
+        <option value="all">Barcha holatlar</option>
+        <option value="in">Faqat mavjud</option>
+        <option value="out">Faqat buyurtmaga</option>
+      </select>
+      <input type="text" id="filterSearch" placeholder="Nomi yoki qism raqami bo'yicha qidirish...">
+    </div>
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Kategoriya</th><th>Nomi</th><th>Qism #</th><th>Narxi</th><th>Holat</th><th></th></tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div id="emptyMsg" class="empty" style="display:none;">Qism topilmadi.</div>
+  </div>
+
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let PARTS = [
+  {id:1,model:"Nexia",cat:"Filtr",name:"Moy filtri",pn:"96183045",price:38000,stock:true},
+  {id:2,model:"Nexia",cat:"Tormoz",name:"Old tormoz kolodkasi",pn:"96461622",price:145000,stock:true},
+  {id:3,model:"Nexia",cat:"Motor",name:"Svecha to'plami (4 dona)",pn:"25340980",price:62000,stock:true},
+  {id:4,model:"Cobalt",cat:"Filtr",name:"Havo filtri",pn:"96959440",price:45000,stock:true},
+  {id:5,model:"Cobalt",cat:"Osma",name:"Old amortizator",pn:"95903298",price:390000,stock:false},
+  {id:6,model:"Cobalt",cat:"Elektr",name:"Akkumulyator 60Ah",pn:"96548921",price:780000,stock:true},
+  {id:7,model:"Spark",cat:"Tormoz",name:"Orqa tormoz baraban",pn:"96536837",price:210000,stock:true},
+  {id:8,model:"Spark",cat:"Filtr",name:"Salon filtri",pn:"96539640",price:32000,stock:true},
+  {id:9,model:"Malibu",cat:"Motor",name:"Yog' nasosi",pn:"25192022",price:520000,stock:true},
+  {id:10,model:"Malibu",cat:"Elektr",name:"Generator remni",pn:"25192893",price:98000,stock:true},
+  {id:11,model:"Lacetti",cat:"Osma",name:"Orqa rezina tayanch",pn:"96628493",price:76000,stock:true},
+  {id:12,model:"Lacetti",cat:"Motor",name:"Termostat",pn:"96350810",price:87000,stock:false},
+  {id:13,model:"Gentra",cat:"Filtr",name:"Yoqilg'i filtri",pn:"96860233",price:54000,stock:true},
+  {id:14,model:"Gentra",cat:"Tormoz",name:"Tormoz suyuqligi DOT4",pn:"93741190",price:41000,stock:true},
+  {id:15,model:"Damas",cat:"Osma",name:"Old ressora",pn:"96182035",price:310000,stock:true},
+  {id:16,model:"Damas",cat:"Elektr",name:"Fara lampasi H4",pn:"90502143",price:18000,stock:true}
+];
+const MODELS = ["Nexia","Cobalt","Spark","Malibu","Lacetti","Gentra","Damas"];
+let nextId = 17;
+let editingId = null;
+let filters = { model:"all", stock:"all", search:"" };
+
+function fmt(n){ return n.toLocaleString('ru-RU') + " so'm"; }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function renderStats(){
+  const total = PARTS.length;
+  const inStock = PARTS.filter(p=>p.stock).length;
+  const outStock = total - inStock;
+  const value = PARTS.filter(p=>p.stock).reduce((s,p)=>s+p.price,0);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="label">Jami qismlar</div><div class="value">${total}</div></div>
+    <div class="stat-card"><div class="label">Mavjud (ombordagi)</div><div class="value">${inStock}</div></div>
+    <div class="stat-card"><div class="label">Buyurtmaga</div><div class="value">${outStock}</div></div>
+    <div class="stat-card"><div class="label">Ombor qiymati</div><div class="value">${fmt(value)}</div></div>
+  `;
+}
+
+function populateFilterModel(){
+  const sel = document.getElementById('filterModel');
+  sel.innerHTML = `<option value="all">Barcha modellar</option>` +
+    MODELS.map(m=>`<option value="${m}">Chevrolet ${m}</option>`).join('');
+}
+
+function filteredParts(){
+  return PARTS.filter(p =>
+    (filters.model==="all" || p.model===filters.model) &&
+    (filters.stock==="all" || (filters.stock==="in"?p.stock:!p.stock)) &&
+    (filters.search==="" || p.name.toLowerCase().includes(filters.search) || p.pn.includes(filters.search))
+  );
+}
+
+function renderTable(){
+  const body = document.getElementById('tableBody');
+  const items = filteredParts();
+  document.getElementById('emptyMsg').style.display = items.length===0 ? 'block' : 'none';
+  body.innerHTML = items.map(p => `
+    <tr>
+      <td>Chevrolet ${p.model}</td>
+      <td>${p.cat}</td>
+      <td>${p.name}</td>
+      <td class="pn">${p.pn}</td>
+      <td>${fmt(p.price)}</td>
+      <td><button class="stock-pill ${p.stock?'in':'out'}" data-id="${p.id}" data-action="toggle">${p.stock?'Mavjud':'Buyurtmaga'}</button></td>
+      <td>
+        <div class="row-actions">
+          <button class="icon-btn" data-id="${p.id}" data-action="edit" aria-label="Tahrirlash">✎</button>
+          <button class="icon-btn del" data-id="${p.id}" data-action="delete" aria-label="O'chirish">✕</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  body.querySelectorAll('button[data-action]').forEach(b => {
+    b.onclick = () => {
+      const id = parseInt(b.dataset.id);
+      const action = b.dataset.action;
+      if(action==='toggle'){
+        const p = PARTS.find(x=>x.id===id); p.stock = !p.stock;
+        renderStats(); renderTable(); showToast("Holat yangilandi");
+      } else if(action==='delete'){
+        if(confirm("Bu qismni o'chirishni tasdiqlaysizmi?")){
+          PARTS = PARTS.filter(x=>x.id!==id);
+          renderStats(); renderTable(); showToast("Qism o'chirildi");
+        }
+      } else if(action==='edit'){
+        startEdit(id);
+      }
+    };
+  });
+}
+
+function startEdit(id){
+  const p = PARTS.find(x=>x.id===id);
+  editingId = id;
+  document.getElementById('formTitle').textContent = "Qismni tahrirlash";
+  document.getElementById('f_model').value = p.model;
+  document.getElementById('f_cat').value = p.cat;
+  document.getElementById('f_name').value = p.name;
+  document.getElementById('f_pn').value = p.pn;
+  document.getElementById('f_price').value = p.price;
+  document.getElementById('f_stock').checked = p.stock;
+  document.getElementById('saveBtn').textContent = "Saqlash";
+  document.getElementById('cancelEditBtn').style.display = 'inline-block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function resetForm(){
+  editingId = null;
+  document.getElementById('formTitle').textContent = "Yangi qism qo'shish";
+  document.getElementById('f_name').value = '';
+  document.getElementById('f_pn').value = '';
+  document.getElementById('f_price').value = '';
+  document.getElementById('f_stock').checked = true;
+  document.getElementById('saveBtn').textContent = "Qo'shish";
+  document.getElementById('cancelEditBtn').style.display = 'none';
+}
+
+document.getElementById('saveBtn').onclick = () => {
+  const model = document.getElementById('f_model').value;
+  const cat = document.getElementById('f_cat').value;
+  const name = document.getElementById('f_name').value.trim();
+  const pn = document.getElementById('f_pn').value.trim();
+  const price = parseInt(document.getElementById('f_price').value.replace(/\D/g,''));
+  const stock = document.getElementById('f_stock').checked;
+
+  if(!name || !pn || !price){
+    showToast("Iltimos, barcha maydonlarni to'ldiring");
+    return;
+  }
+
+  if(editingId){
+    const p = PARTS.find(x=>x.id===editingId);
+    Object.assign(p, {model,cat,name,pn,price,stock});
+    showToast("Qism yangilandi");
+  } else {
+    PARTS.push({id:nextId++, model,cat,name,pn,price,stock});
+    showToast("Yangi qism qo'shildi");
+  }
+  resetForm();
+  renderStats(); renderTable();
+};
+
+document.getElementById('cancelEditBtn').onclick = resetForm;
+document.getElementById('filterModel').onchange = e => { filters.model = e.target.value; renderTable(); };
+document.getElementById('filterStock').onchange = e => { filters.stock = e.target.value; renderTable(); };
+document.getElementById('filterSearch').oninput = e => { filters.search = e.target.value.toLowerCase(); renderTable(); };
+
+populateFilterModel();
+renderStats();
+renderTable();
+
+const ADMIN_LOGIN = "ABUBAKRMARBA";
+const ADMIN_PASSWORD = "AbubakrSMM";
+const loginScreen = document.getElementById('loginScreen');
+const adminApp = document.getElementById('adminApp');
+const loginUser = document.getElementById('loginUser');
+const loginPass = document.getElementById('loginPass');
+const loginError = document.getElementById('loginError');
+
+function tryLogin(){
+  if(loginUser.value === ADMIN_LOGIN && loginPass.value === ADMIN_PASSWORD){
+    loginScreen.style.display = 'none';
+    adminApp.style.display = 'block';
+    sessionStorage.setItem('uzauto_admin_ok', '1');
+  } else {
+    loginError.textContent = "Login yoki parol noto'g'ri. Qayta urinib ko'ring.";
+    loginPass.value = '';
+    loginPass.focus();
+  }
+}
+
+document.getElementById('loginBtn').onclick = tryLogin;
+loginUser.addEventListener('keydown', e => { if(e.key === 'Enter') loginPass.focus(); });
+loginPass.addEventListener('keydown', e => { if(e.key === 'Enter') tryLogin(); });
+document.getElementById('logoutBtn').onclick = () => {
+  sessionStorage.removeItem('uzauto_admin_ok');
+  adminApp.style.display = 'none';
+  loginScreen.style.display = 'flex';
+  loginUser.value = ''; loginPass.value = ''; loginUser.focus();
+};
+
+if(sessionStorage.getItem('uzauto_admin_ok') === '1'){
+  loginScreen.style.display = 'none';
+  adminApp.style.display = 'block';
+} else {
+  loginUser.focus();
+}
+</script>
+</body>
+</html>

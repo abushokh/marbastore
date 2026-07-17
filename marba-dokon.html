@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Marba Auto Parts — Ehtiyot qismlar do'koni</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg: #1C1F22;
+    --surface: #24282C;
+    --surface-2: #2C3136;
+    --border: #383E44;
+    --text: #EDEAE3;
+    --text-secondary: #9CA3AA;
+    --amber: #F3701D;
+    --amber-dark: #C4590F;
+    --orange: #F3701D;
+    --green: #4E9A6B;
+    --green-bg: #1F3327;
+    --red-bg: #3A2323;
+    --red: #E06A5C;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    line-height:1.5; padding-bottom:4rem;
+  }
+  header{
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:16px 24px; position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  }
+  .logo{ display:flex; align-items:center; gap:10px; }
+  .logo-mark{
+    display:flex; border-radius:6px; overflow:hidden; font-family:var(--mono); font-weight:700; font-size:13px;
+  }
+  .logo-mark span{ padding:8px 7px; color:#fff; }
+  .logo-mark .mar{ background:#000; }
+  .logo-mark .ba{ background:var(--orange); }
+  .logo-text h1{ font-size:16px; font-weight:700; letter-spacing:0.3px;}
+  .logo-text p{ font-size:11px; color:var(--text-secondary); font-family:var(--mono); letter-spacing:1px; text-transform:uppercase;}
+  #cartBtn{
+    background:var(--amber); color:#1C1F22; border:none; padding:10px 18px;
+    border-radius:6px; font-weight:700; font-size:14px; cursor:pointer;
+    display:flex; align-items:center; gap:8px;
+  }
+  #cartBtn:hover{ background:#f0ad4d; }
+  .cart-count{
+    background:#1C1F22; color:var(--amber); border-radius:20px; padding:1px 8px; font-size:12px;
+    font-family:var(--mono);
+  }
+  .toolbar{
+    max-width:1100px; margin:24px auto 0; padding:0 24px;
+    display:flex; gap:12px; flex-wrap:wrap;
+  }
+  select, input[type=text]{
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    padding:10px 14px; border-radius:6px; font-size:14px; font-family:inherit;
+  }
+  select{ min-width:200px; }
+  input[type=text]{ flex:1; min-width:200px; }
+  select:focus, input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+
+  .cats{
+    max-width:1100px; margin:16px auto 0; padding:0 24px;
+    display:flex; gap:8px; flex-wrap:wrap;
+  }
+  .cat-btn{
+    background:transparent; border:1px solid var(--border); color:var(--text-secondary);
+    padding:7px 16px; border-radius:20px; font-size:13px; cursor:pointer; font-family:inherit;
+  }
+  .cat-btn.active{ background:var(--amber); border-color:var(--amber); color:#1C1F22; font-weight:600; }
+  .cat-btn:hover:not(.active){ border-color:var(--amber-dark); color:var(--text); }
+
+  .grid{
+    max-width:1100px; margin:20px auto 0; padding:0 24px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px;
+  }
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:16px; display:flex; flex-direction:column; gap:8px;
+  }
+  .card .model-tag{ font-size:11px; color:var(--amber); text-transform:uppercase; letter-spacing:0.5px; font-weight:600; }
+  .card .part-name{ font-size:15px; font-weight:600; }
+  .card .part-num{ font-family:var(--mono); font-size:12px; color:var(--text-secondary);
+    background:var(--surface-2); padding:4px 8px; border-radius:4px; display:inline-block; width:fit-content; }
+  .card .price-row{ display:flex; justify-content:space-between; align-items:center; margin-top:4px; }
+  .card .price{ font-size:16px; font-weight:700; }
+  .stock{ font-size:11px; padding:3px 9px; border-radius:20px; font-weight:600; }
+  .stock.in{ background:var(--green-bg); color:var(--green); }
+  .stock.out{ background:var(--red-bg); color:var(--red); }
+  .add-btn{
+    margin-top:6px; background:transparent; border:1px solid var(--amber); color:var(--amber);
+    padding:9px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer; font-family:inherit;
+  }
+  .add-btn:hover{ background:var(--amber); color:#1C1F22; }
+  .empty{ grid-column:1/-1; text-align:center; padding:60px 0; color:var(--text-secondary); }
+
+  .cart-drawer{
+    position:fixed; top:0; right:0; height:100%; width:360px; max-width:92vw;
+    background:var(--surface); border-left:1px solid var(--border);
+    transform:translateX(100%); transition:transform 0.25s ease; z-index:30;
+    display:flex; flex-direction:column; padding:20px;
+  }
+  .cart-drawer.open{ transform:translateX(0); }
+  .cart-drawer h2{ font-size:16px; margin-bottom:16px; }
+  .cart-items{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+  .cart-item{ display:flex; justify-content:space-between; align-items:center; font-size:13px;
+    border-bottom:1px solid var(--border); padding-bottom:10px; gap:8px; }
+  .cart-item .name{ flex:1; }
+  .cart-item .qty-ctrl{ display:flex; align-items:center; gap:6px; }
+  .cart-item button{ background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    width:22px; height:22px; border-radius:4px; cursor:pointer; font-size:13px; }
+  .cart-total{ border-top:1px solid var(--border); padding-top:14px; margin-top:14px; }
+  .cart-total .row{ display:flex; justify-content:space-between; font-size:14px; margin-bottom:4px; }
+  .cart-total .grand{ font-size:18px; font-weight:700; margin:8px 0 16px; }
+  .checkout-btn{ width:100%; background:var(--orange); color:#fff; border:none; padding:13px;
+    border-radius:6px; font-weight:700; font-size:14px; cursor:pointer; }
+  .close-cart{ position:absolute; top:18px; right:18px; background:none; border:none; color:var(--text-secondary);
+    font-size:20px; cursor:pointer; }
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:25; opacity:0; pointer-events:none; transition:opacity 0.25s; }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark"><span class="mar">MAR</span><span class="ba">BA</span></div>
+    <div class="logo-text">
+      <h1>Marba Auto Parts</h1>
+      <p>Original ehtiyot qismlar</p>
+    </div>
+  </div>
+  <button id="cartBtn">Savat <span class="cart-count" id="cartCount">0</span></button>
+</header>
+
+<div class="toolbar">
+  <select id="modelSel">
+    <option value="all">Barcha modellar</option>
+    <option value="Nexia">Chevrolet Nexia</option>
+    <option value="Cobalt">Chevrolet Cobalt</option>
+    <option value="Spark">Chevrolet Spark</option>
+    <option value="Malibu">Chevrolet Malibu</option>
+    <option value="Lacetti">Chevrolet Lacetti</option>
+    <option value="Gentra">Chevrolet Gentra</option>
+    <option value="Damas">Chevrolet Damas</option>
+  </select>
+  <input type="text" id="searchInp" placeholder="Qism nomi yoki raqami bo'yicha qidirish...">
+</div>
+
+<div class="cats" id="catRow"></div>
+
+<div class="grid" id="grid"></div>
+
+<div class="overlay" id="overlay"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <button class="close-cart" id="closeCart">&times;</button>
+  <h2>Savat</h2>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-total" id="cartTotal"></div>
+</div>
+
+<script>
+const PARTS = [
+  {id:1,model:"Nexia",cat:"Filtr",name:"Moy filtri",pn:"96183045",price:38000,stock:true},
+  {id:2,model:"Nexia",cat:"Tormoz",name:"Old tormoz kolodkasi",pn:"96461622",price:145000,stock:true},
+  {id:3,model:"Nexia",cat:"Motor",name:"Svecha to'plami (4 dona)",pn:"25340980",price:62000,stock:true},
+  {id:4,model:"Cobalt",cat:"Filtr",name:"Havo filtri",pn:"96959440",price:45000,stock:true},
+  {id:5,model:"Cobalt",cat:"Osma",name:"Old amortizator",pn:"95903298",price:390000,stock:false},
+  {id:6,model:"Cobalt",cat:"Elektr",name:"Akkumulyator 60Ah",pn:"96548921",price:780000,stock:true},
+  {id:7,model:"Spark",cat:"Tormoz",name:"Orqa tormoz baraban",pn:"96536837",price:210000,stock:true},
+  {id:8,model:"Spark",cat:"Filtr",name:"Salon filtri",pn:"96539640",price:32000,stock:true},
+  {id:9,model:"Malibu",cat:"Motor",name:"Yog' nasosi",pn:"25192022",price:520000,stock:true},
+  {id:10,model:"Malibu",cat:"Elektr",name:"Generator remni",pn:"25192893",price:98000,stock:true},
+  {id:11,model:"Lacetti",cat:"Osma",name:"Orqa rezina tayanch",pn:"96628493",price:76000,stock:true},
+  {id:12,model:"Lacetti",cat:"Motor",name:"Termostat",pn:"96350810",price:87000,stock:false},
+  {id:13,model:"Gentra",cat:"Filtr",name:"Yoqilg'i filtri",pn:"96860233",price:54000,stock:true},
+  {id:14,model:"Gentra",cat:"Tormoz",name:"Tormoz suyuqligi DOT4",pn:"93741190",price:41000,stock:true},
+  {id:15,model:"Damas",cat:"Osma",name:"Old ressora",pn:"96182035",price:310000,stock:true},
+  {id:16,model:"Damas",cat:"Elektr",name:"Fara lampasi H4",pn:"90502143",price:18000,stock:true}
+];
+const CATS = ["Barchasi","Motor","Tormoz","Filtr","Osma","Elektr"];
+let state = { model:"all", cat:"Barchasi", search:"", cart:{} };
+
+function fmt(n){ return n.toLocaleString('ru-RU') + " so'm"; }
+
+function renderCats(){
+  const row = document.getElementById('catRow');
+  row.innerHTML = CATS.map(c =>
+    `<button class="cat-btn ${state.cat===c?'active':''}" data-cat="${c}">${c}</button>`
+  ).join('');
+  row.querySelectorAll('.cat-btn').forEach(b => b.onclick = () => { state.cat = b.dataset.cat; render(); });
+}
+
+function filtered(){
+  return PARTS.filter(p =>
+    (state.model==="all" || p.model===state.model) &&
+    (state.cat==="Barchasi" || p.cat===state.cat) &&
+    (state.search==="" || p.name.toLowerCase().includes(state.search) || p.pn.includes(state.search))
+  );
+}
+
+function renderGrid(){
+  const grid = document.getElementById('grid');
+  const items = filtered();
+  if(items.length===0){
+    grid.innerHTML = `<div class="empty">Mos qism topilmadi. Filtrni o'zgartirib ko'ring.</div>`;
+    return;
+  }
+  grid.innerHTML = items.map(p => `
+    <div class="card">
+      <div class="model-tag">Chevrolet ${p.model} &middot; ${p.cat}</div>
+      <div class="part-name">${p.name}</div>
+      <div class="part-num">Qism # ${p.pn}</div>
+      <div class="price-row">
+        <span class="price">${fmt(p.price)}</span>
+        <span class="stock ${p.stock?'in':'out'}">${p.stock?'Mavjud':'Buyurtmaga'}</span>
+      </div>
+      <button class="add-btn" data-id="${p.id}">Savatga qo'shish</button>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.add-btn').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    state.cart[id] = (state.cart[id]||0) + 1;
+    renderCartCount();
+    const original = b.textContent;
+    b.textContent = "Qo'shildi ✓";
+    setTimeout(()=>{ b.textContent = original; }, 700);
+  });
+}
+
+function renderCartCount(){
+  const count = Object.values(state.cart).reduce((a,b)=>a+b,0);
+  document.getElementById('cartCount').textContent = count;
+  updateMainButton();
+}
+
+function renderCartDrawer(){
+  const itemsEl = document.getElementById('cartItems');
+  const totalEl = document.getElementById('cartTotal');
+  const ids = Object.keys(state.cart).filter(id => state.cart[id] > 0);
+  if(ids.length===0){
+    itemsEl.innerHTML = `<p style="color:var(--text-secondary);font-size:13px;">Savat bo'sh. Qism qo'shing.</p>`;
+    totalEl.innerHTML = '';
+    return;
+  }
+  let total = 0;
+  itemsEl.innerHTML = ids.map(id => {
+    const p = PARTS.find(x=>x.id==id);
+    const qty = state.cart[id];
+    total += p.price*qty;
+    return `<div class="cart-item">
+      <span class="name">${p.name}</span>
+      <div class="qty-ctrl">
+        <button data-id="${id}" data-op="dec">-</button>
+        <span>${qty}</span>
+        <button data-id="${id}" data-op="inc">+</button>
+      </div>
+    </div>`;
+  }).join('');
+  itemsEl.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    if(b.dataset.op === 'inc') state.cart[id]++;
+    else { state.cart[id]--; if(state.cart[id]<=0) delete state.cart[id]; }
+    renderCartCount(); renderCartDrawer();
+  });
+  totalEl.innerHTML = `
+    <div class="row grand"><span>Jami</span><span>${fmt(total)}</span></div>
+    <button class="checkout-btn" id="checkoutBtn" style="${tg ? 'display:none;' : ''}">Buyurtmani rasmiylashtirish</button>
+  `;
+  document.getElementById('checkoutBtn').onclick = submitOrder;
+}
+
+function submitOrder(){
+  const ids = Object.keys(state.cart).filter(id => state.cart[id] > 0);
+  if(ids.length===0) return;
+  const items = ids.map(id => {
+    const p = PARTS.find(x=>x.id==id);
+    return { name:p.name, pn:p.pn, model:p.model, qty:state.cart[id], price:p.price };
+  });
+  const total = items.reduce((s,i)=>s+i.price*i.qty,0);
+  const order = { items, total };
+
+  if(tg){
+    tg.sendData(JSON.stringify(order));
+  } else {
+    alert("Buyurtmangiz qabul qilindi! Operatorimiz tez orada siz bilan bog'lanadi.");
+    state.cart = {}; renderCartCount(); renderCartDrawer(); updateMainButton();
+  }
+}
+
+function updateMainButton(){
+  if(!tg) return;
+  const count = Object.values(state.cart).reduce((a,b)=>a+b,0);
+  if(count > 0){
+    const total = Object.keys(state.cart).reduce((s,id)=>{
+      const p = PARTS.find(x=>x.id==id);
+      return s + p.price*state.cart[id];
+    },0);
+    tg.MainButton.setText(`Buyurtma berish — ${fmt(total)}`);
+    tg.MainButton.show();
+  } else {
+    tg.MainButton.hide();
+  }
+}
+
+document.getElementById('modelSel').onchange = e => { state.model = e.target.value; render(); };
+document.getElementById('searchInp').oninput = e => { state.search = e.target.value.toLowerCase(); render(); };
+
+const cartBtn = document.getElementById('cartBtn');
+const cartDrawer = document.getElementById('cartDrawer');
+const overlay = document.getElementById('overlay');
+function openCart(){ cartDrawer.classList.add('open'); overlay.classList.add('open'); renderCartDrawer(); if(tg) tg.BackButton.show(); }
+function closeCart(){ cartDrawer.classList.remove('open'); overlay.classList.remove('open'); if(tg) tg.BackButton.hide(); }
+cartBtn.onclick = openCart;
+document.getElementById('closeCart').onclick = closeCart;
+overlay.onclick = closeCart;
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+function render(){ renderCats(); renderGrid(); renderCartCount(); }
+render();
+
+if(tg){
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#1C1F22');
+  tg.setBackgroundColor('#1C1F22');
+  tg.MainButton.color = '#F3701D';
+  tg.MainButton.textColor = '#1C1F22';
+  tg.MainButton.onClick(submitOrder);
+  tg.BackButton.onClick(closeCart);
+}
+</script>
+</body>
+</html>
